@@ -1,7 +1,7 @@
 {
-  "name": "World Time Board",
-  "short_name": "World Clock",
-  "start_url": "worldclock.html",
+  "name": "Okay to call now?",
+  "short_name": "Okay to call now?",
+  "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#1c1619",
