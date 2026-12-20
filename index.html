@@ -32,7 +32,7 @@ input{flex:1;min-width:140px;padding:9px 10px;border-radius:10px;border:0;backgr
 input::placeholder{color:var(--soft)}
 button.b{padding:9px 12px;border-radius:10px;border:0;background:var(--btn);color:var(--ink);font:inherit}
 #ttl{font-size:1.5em;line-height:1.2;margin:4px 2px 10px}#advice{background:var(--board);border-radius:16px;padding:10px 12px;margin-bottom:10px}#advice p{margin:0 0 10px}#advice p:last-child{margin:0}.win{margin-top:12px}.win label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}select{font:inherit;color:var(--ink);background:var(--btn);border:0;border-radius:8px;padding:4px 6px}#advice .av{color:var(--night)}
-#help{margin:14px 2px 0;font-size:13px}#help a{color:var(--soft)}
+#help{margin:14px 2px 0;font-size:13px;line-height:1.8}#help a{color:var(--soft)}
 #msg{min-height:1.2em;margin:6px 2px 0;color:var(--soft);font-size:13px}
 @media (max-width:360px){body{font-size:11px}.board{column-gap:6px}}
 </style>
@@ -41,8 +41,8 @@ button.b{padding:9px 12px;border-radius:10px;border:0;background:var(--btn);colo
 <main>
 <h1 id="ttl">Okay to call now?</h1>
 <div id="advice">
- <p><b>Okay to call right now:</b><br><span id="gd"></span></p>
- <p class="av"><b>Better to avoid right now:</b><br><span id="av"></span></p>
+ <p><b>Okay to call now:</b><br><span id="gd"></span></p>
+ <p class="av"><b>Better to avoid now:</b><br><span id="av"></span></p>
 </div>
 <div class="board" id="board" aria-live="off"></div>
 
@@ -61,7 +61,7 @@ button.b{padding:9px 12px;border-radius:10px;border:0;background:var(--btn);colo
  <label>Latest time to call? <select id="we" aria-label="Latest time to call"></select></label>
 </div>
 <datalist id="dl"></datalist>
-<p id="help"><a href="instructions.html">Add a link to your main screen</a></p>
+<p id="help"><a href="instructions.html#mainscreen">Add a link to your main screen</a><br><a href="instructions.html#using">How to use this page</a></p>
 </main>
 <script>
 // label -> IANA zone. Every city is shown on its own, no limit on how many.
@@ -89,8 +89,8 @@ function advice(list,ms){var order=[],g={};
  list.forEach(function(c){var h=+hm(c.z,ms).slice(0,2),k=CMAP[c.l]||c.l;if(!g[k]){g[k]={good:[],avoid:[]};order.push(k)}g[k][isOk(h)?"good":"avoid"].push(c.l)});
  function names(a,b){return order.filter(function(k){return g[k][a].length}).map(function(k){return g[k][b].length?cap(k)+" ("+g[k][a].map(cap).join(", ")+")":cap(k)})}
  var ok=names("good","avoid"),no=names("avoid","good");
- document.getElementById("gd").textContent=ok.length?ok.join(", "):"none right now";
- document.getElementById("av").textContent=no.length?no.join(", "):"none right now"}
+ document.getElementById("gd").textContent=ok.length?ok.join(", "):"none now";
+ document.getElementById("av").textContent=no.length?no.join(", "):"none now"}
 function render(){
  var ms=Date.now(),list=cities.map(function(c,i){return{l:c[0],z:c[1],i:i,off:offset(c[1],ms)}});
  list.sort(function(a,b){return a.off-b.off||a.l.localeCompare(b.l)});
