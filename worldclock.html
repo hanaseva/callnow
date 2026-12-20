@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>World Time Board</title>
+<meta name="claude:search" content="A compact world clock board. Small lowercase city names with live local times in three tight columns, ordered from earliest to latest clock time, so many cities fit on one part of a phone screen. Add or remove cities. Similar to a text-style home screen world time widget.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#a8324f">
+<meta name="apple-mobile-web-app-title" content="World Clock">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ --board:rgba(120,40,70,.55);--ink:#fff;--soft:rgba(255,255,255,.7);--night:rgba(255,255,255,.55);--btn:rgba(255,255,255,.16);--bg1:#c8472f;--bg2:#e0a020;--bg3:#8a1f5a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--board:rgba(40,20,40,.62);--bg1:#7a2a1e;--bg2:#8a6410;--bg3:#4a1236}}
+:root[data-theme="dark"]{--board:rgba(40,20,40,.62);--bg1:#7a2a1e;--bg2:#8a6410;--bg3:#4a1236}
+*,*:before,*:after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;color:var(--ink);font:12px/1.25 "Roboto Mono",ui-monospace,Menlo,Consolas,monospace;
+ background:var(--bg3) linear-gradient(135deg,var(--bg1),var(--bg2) 50%,var(--bg3));background-attachment:fixed}
+main{max-width:640px;margin:0 auto;padding:12px}
+.board{background:var(--board);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px;row-gap:2px;backdrop-filter:blur(2px)}
+.c{display:flex;justify-content:space-between;align-items:baseline;gap:4px;min-width:0;font-variant-numeric:tabular-nums;border:0;background:none;color:inherit;font:inherit;padding:0;text-align:left;cursor:default}
+.n{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:clip;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 6px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 6px),transparent)}
+.t{flex:none}
+.c.night{color:var(--night)}
+.edit .c{cursor:pointer}.edit .c .t:after{content:" ×";color:#ffb4a8}
+.bar{display:flex;gap:8px;margin-top:10px}.bar .b{flex:1}.bar input+.b{flex:none}
+input{flex:1;min-width:140px;padding:9px 10px;border-radius:10px;border:0;background:var(--btn);color:var(--ink);font:inherit}
+input::placeholder{color:var(--soft)}
+button.b{padding:9px 12px;border-radius:10px;border:0;background:var(--btn);color:var(--ink);font:inherit}
+#ttl{font-size:1.5em;line-height:1.2;margin:4px 2px 10px}#advice{background:var(--board);border-radius:16px;padding:10px 12px;margin-bottom:10px}#advice p{margin:0 0 10px}#advice p:last-child{margin:0}.win{margin-top:12px}.win label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}select{font:inherit;color:var(--ink);background:var(--btn);border:0;border-radius:8px;padding:4px 6px}#advice .av{color:var(--night)}
+#help{margin:14px 2px 0;font-size:13px}#help a{color:var(--soft)}
+#msg{min-height:1.2em;margin:6px 2px 0;color:var(--soft);font-size:13px}
+@media (max-width:360px){body{font-size:11px}.board{column-gap:6px}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="ttl">Where can I call?</h1>
+<div id="advice">
+ <p><b>Okay to call right now:</b><br><span id="gd"></span></p>
+ <p class="av"><b>Better to avoid right now:</b><br><span id="av"></span></p>
+</div>
+<div class="board" id="board" aria-live="off"></div>
+
+<div id="msg"></div>
+<div class="bar">
+ <input id="q" list="dl" placeholder="add a city, e.g. Paris" autocapitalize="none" autocomplete="off">
+ <button class="b" id="add">add</button>
+</div>
+<div class="bar">
+ <button class="b" id="ed">edit</button>
+ <button class="b" id="rs">reset</button>
+ <button class="b" id="sz">text size</button>
+</div>
+<div class="win">
+ <label>Earliest time to call? <select id="ws" aria-label="Earliest time to call"></select></label>
+ <label>Latest time to call? <select id="we" aria-label="Latest time to call"></select></label>
+</div>
+<datalist id="dl"></datalist>
+<p id="help"><a href="index.html">Add a link to your main screen</a></p>
+</main>
+<script>
+// label -> IANA zone. Every city is shown on its own, no limit on how many.
+var DEFAULTS=[["honolulu","Pacific/Honolulu"],["anchorage","America/Anchorage"],["vancouver","America/Vancouver"],["los angeles","America/Los_Angeles"],["edmonton","America/Edmonton"],["denver","America/Denver"],["chicago","America/Chicago"],["winnipeg","America/Winnipeg"],["toronto","America/Toronto"],["halifax","America/Halifax"],["new york","America/New_York"],["miami","America/New_York"],["lisbon","Europe/Lisbon"],["london","Europe/London"],["dublin","Europe/Dublin"],["berlin","Europe/Berlin"],["johannesburg","Africa/Johannesburg"],["tel aviv","Asia/Jerusalem"],["athens","Europe/Athens"],["cairo","Africa/Cairo"],["kampala","Africa/Kampala"],["moscow","Europe/Moscow"],["riyadh","Asia/Riyadh"],["mumbai","Asia/Kolkata"],["bangkok","Asia/Bangkok"],["shanghai","Asia/Shanghai"],["perth","Australia/Perth"],["tokyo","Asia/Tokyo"],["adelaide","Australia/Adelaide"],["brisbane","Australia/Brisbane"],["sydney","Australia/Sydney"],["melbourne","Australia/Melbourne"],["hobart","Australia/Hobart"],["auckland","Pacific/Auckland"]];
+var KNOWN=[["dallas","America/Chicago"],["houston","America/Chicago"],["austin","America/Chicago"],["san antonio","America/Chicago"],["new orleans","America/Chicago"],["minneapolis","America/Chicago"],["kansas city","America/Chicago"],["st louis","America/Chicago"],["nashville","America/Chicago"],["memphis","America/Chicago"],["oklahoma city","America/Chicago"],["milwaukee","America/Chicago"],["salt lake city","America/Denver"],["albuquerque","America/Denver"],["boise","America/Boise"],["tucson","America/Phoenix"],["las vegas","America/Los_Angeles"],["san francisco","America/Los_Angeles"],["san diego","America/Los_Angeles"],["san jose","America/Los_Angeles"],["sacramento","America/Los_Angeles"],["seattle","America/Los_Angeles"],["portland","America/Los_Angeles"],["atlanta","America/New_York"],["boston","America/New_York"],["washington dc","America/New_York"],["philadelphia","America/New_York"],["baltimore","America/New_York"],["pittsburgh","America/New_York"],["detroit","America/Detroit"],["cleveland","America/New_York"],["columbus","America/New_York"],["cincinnati","America/New_York"],["indianapolis","America/Indiana/Indianapolis"],["charlotte","America/New_York"],["raleigh","America/New_York"],["orlando","America/New_York"],["tampa","America/New_York"],["juneau","America/Juneau"],["regina","America/Regina"],["saskatoon","America/Regina"],["ottawa","America/Toronto"],["montreal","America/Toronto"],["quebec city","America/Toronto"],["victoria","America/Vancouver"],["yellowknife","America/Yellowknife"],["whitehorse","America/Whitehorse"],["guadalajara","America/Mexico_City"],["monterrey","America/Monterrey"],["cancun","America/Cancun"],["tijuana","America/Tijuana"],["guatemala city","America/Guatemala"],["san jose costa rica","America/Costa_Rica"],["panama city","America/Panama"],["san salvador","America/El_Salvador"],["tegucigalpa","America/Tegucigalpa"],["managua","America/Managua"],["kingston","America/Jamaica"],["santo domingo","America/Santo_Domingo"],["san juan","America/Puerto_Rico"],["nassau","America/Nassau"],["port of spain","America/Port_of_Spain"],["bridgetown","America/Barbados"],["quito","America/Guayaquil"],["caracas","America/Caracas"],["montevideo","America/Montevideo"],["rio de janeiro","America/Sao_Paulo"],["brasilia","America/Sao_Paulo"],["la paz","America/La_Paz"],["asuncion","America/Asuncion"],["manaus","America/Manaus"],["barcelona","Europe/Madrid"],["milan","Europe/Rome"],["brussels","Europe/Brussels"],["vienna","Europe/Vienna"],["zurich","Europe/Zurich"],["geneva","Europe/Zurich"],["stockholm","Europe/Stockholm"],["oslo","Europe/Oslo"],["copenhagen","Europe/Copenhagen"],["helsinki","Europe/Helsinki"],["warsaw","Europe/Warsaw"],["prague","Europe/Prague"],["budapest","Europe/Budapest"],["bucharest","Europe/Bucharest"],["sofia","Europe/Sofia"],["kyiv","Europe/Kiev"],["belgrade","Europe/Belgrade"],["zagreb","Europe/Zagreb"],["edinburgh","Europe/London"],["manchester","Europe/London"],["glasgow","Europe/London"],["st petersburg","Europe/Moscow"],["minsk","Europe/Minsk"],["riga","Europe/Riga"],["vilnius","Europe/Vilnius"],["tallinn","Europe/Tallinn"],["munich","Europe/Berlin"],["frankfurt","Europe/Berlin"],["hamburg","Europe/Berlin"],["lyon","Europe/Paris"],["marseille","Europe/Paris"],["porto","Europe/Lisbon"],["valletta","Europe/Malta"],["nicosia","Asia/Nicosia"],["tbilisi","Asia/Tbilisi"],["yerevan","Asia/Yerevan"],["baku","Asia/Baku"],["jerusalem","Asia/Jerusalem"],["beirut","Asia/Beirut"],["amman","Asia/Amman"],["baghdad","Asia/Baghdad"],["kuwait city","Asia/Kuwait"],["doha","Asia/Qatar"],["abu dhabi","Asia/Dubai"],["muscat","Asia/Muscat"],["kabul","Asia/Kabul"],["tashkent","Asia/Tashkent"],["almaty","Asia/Almaty"],["lahore","Asia/Karachi"],["islamabad","Asia/Karachi"],["new delhi","Asia/Kolkata"],["kolkata","Asia/Kolkata"],["chennai","Asia/Kolkata"],["bangalore","Asia/Kolkata"],["hyderabad","Asia/Kolkata"],["colombo","Asia/Colombo"],["yangon","Asia/Yangon"],["hanoi","Asia/Bangkok"],["ho chi minh city","Asia/Ho_Chi_Minh"],["phnom penh","Asia/Phnom_Penh"],["kuala lumpur","Asia/Kuala_Lumpur"],["denpasar","Asia/Makassar"],["macau","Asia/Macau"],["beijing","Asia/Shanghai"],["shenzhen","Asia/Shanghai"],["guangzhou","Asia/Shanghai"],["chengdu","Asia/Shanghai"],["busan","Asia/Seoul"],["osaka","Asia/Tokyo"],["kyoto","Asia/Tokyo"],["sapporo","Asia/Tokyo"],["ulaanbaatar","Asia/Ulaanbaatar"],["vladivostok","Asia/Vladivostok"],["casablanca","Africa/Casablanca"],["algiers","Africa/Algiers"],["tunis","Africa/Tunis"],["tripoli","Africa/Tripoli"],["accra","Africa/Accra"],["abidjan","Africa/Abidjan"],["dakar","Africa/Dakar"],["addis ababa","Africa/Addis_Ababa"],["dar es salaam","Africa/Dar_es_Salaam"],["kinshasa","Africa/Kinshasa"],["luanda","Africa/Luanda"],["lusaka","Africa/Lusaka"],["harare","Africa/Harare"],["maputo","Africa/Maputo"],["durban","Africa/Johannesburg"],["khartoum","Africa/Khartoum"],["kigali","Africa/Kigali"],["mogadishu","Africa/Mogadishu"],["antananarivo","Indian/Antananarivo"],["port louis","Indian/Mauritius"],["canberra","Australia/Sydney"],["gold coast","Australia/Brisbane"],["cairns","Australia/Brisbane"],["wellington","Pacific/Auckland"],["christchurch","Pacific/Auckland"],["suva","Pacific/Fiji"],["port moresby","Pacific/Port_Moresby"],["guam","Pacific/Guam"],["apia","Pacific/Apia"],["nuku alofa","Pacific/Tongatapu"],["papeete","Pacific/Tahiti"],["noumea","Pacific/Noumea"],["utc","UTC"],["paris","Europe/Paris"],["madrid","Europe/Madrid"],["rome","Europe/Rome"],["amsterdam","Europe/Amsterdam"],["lisbon","Europe/Lisbon"],["reykjavik","Atlantic/Reykjavik"],["istanbul","Europe/Istanbul"],["nairobi","Africa/Nairobi"],["lagos","Africa/Lagos"],["cape town","Africa/Johannesburg"],["dubai","Asia/Dubai"],["tehran","Asia/Tehran"],["karachi","Asia/Karachi"],["delhi","Asia/Kolkata"],["kathmandu","Asia/Kathmandu"],["dhaka","Asia/Dhaka"],["jakarta","Asia/Jakarta"],["singapore","Asia/Singapore"],["hong kong","Asia/Hong_Kong"],["shanghai","Asia/Shanghai"],["taipei","Asia/Taipei"],["manila","Asia/Manila"],["seoul","Asia/Seoul"],["darwin","Australia/Darwin"],["fiji","Pacific/Fiji"],["calgary","America/Edmonton"],["winnipeg","America/Winnipeg"],["halifax","America/Halifax"],["st john's","America/St_Johns"],["chicago","America/Chicago"],["denver","America/Denver"],["phoenix","America/Phoenix"],["mexico city","America/Mexico_City"],["bogota","America/Bogota"],["lima","America/Lima"],["santiago","America/Santiago"],["buenos aires","America/Argentina/Buenos_Aires"],["sao paulo","America/Sao_Paulo"],["havana","America/Havana"]];
+var ALL=DEFAULTS.concat(KNOWN);
+var KEY="wtb.cities.v3",cities=DEFAULTS.slice(),editing=false;
+var board=document.getElementById("board"),msg=document.getElementById("msg"),q=document.getElementById("q");
+try{var s=localStorage.getItem(KEY);if(s){var p=JSON.parse(s);if(Array.isArray(p)&&p.length)cities=p}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(cities))}catch(e){}}
+var fmts={};
+function fmt(z,o){var k=z+o.k;if(!fmts[k])fmts[k]=new Intl.DateTimeFormat("en-GB",Object.assign({timeZone:z},o.o));return fmts[k]}
+function offset(z,ms){var p={},f=fmt(z,{k:"o",o:{year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",hourCycle:"h23"}}).formatToParts(new Date(ms));
+ f.forEach(function(x){p[x.type]=+x.value});return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(ms/60000)*60000)/60000)}
+function hm(z,ms){return fmt(z,{k:"t",o:{hour:"2-digit",minute:"2-digit",hourCycle:"h23"}}).format(new Date(ms))}
+var CT={"USA":"honolulu,anchorage,los angeles,denver,chicago,new york,miami,dallas,houston,austin,san antonio,new orleans,minneapolis,kansas city,st louis,nashville,memphis,oklahoma city,milwaukee,salt lake city,albuquerque,boise,phoenix,tucson,las vegas,san francisco,san diego,san jose,sacramento,seattle,portland,atlanta,boston,washington dc,philadelphia,baltimore,pittsburgh,detroit,cleveland,columbus,cincinnati,indianapolis,charlotte,raleigh,orlando,tampa,juneau","Canada":"vancouver,edmonton,winnipeg,toronto,halifax,calgary,st john's,regina,saskatoon,ottawa,montreal,quebec city,victoria,yellowknife,whitehorse","Mexico":"mexico city,guadalajara,monterrey,cancun,tijuana","Guatemala":"guatemala city","Costa Rica":"san jose costa rica","Panama":"panama city","El Salvador":"san salvador","Honduras":"tegucigalpa","Nicaragua":"managua","Cuba":"havana","Jamaica":"kingston","Dominican Republic":"santo domingo","Puerto Rico":"san juan","Bahamas":"nassau","Trinidad and Tobago":"port of spain","Barbados":"bridgetown","Colombia":"bogota","Peru":"lima","Ecuador":"quito","Venezuela":"caracas","Chile":"santiago","Argentina":"buenos aires","Uruguay":"montevideo","Brazil":"sao paulo,rio de janeiro,brasilia,manaus","Bolivia":"la paz","Paraguay":"asuncion","UK":"london,edinburgh,manchester,glasgow","Ireland":"dublin","Germany":"berlin,munich,frankfurt,hamburg","France":"paris,lyon,marseille","Spain":"madrid,barcelona","Italy":"rome,milan","Netherlands":"amsterdam","Belgium":"brussels","Austria":"vienna","Switzerland":"zurich,geneva","Sweden":"stockholm","Norway":"oslo","Denmark":"copenhagen","Finland":"helsinki","Poland":"warsaw","Czechia":"prague","Hungary":"budapest","Romania":"bucharest","Bulgaria":"sofia","Greece":"athens","Ukraine":"kyiv","Serbia":"belgrade","Croatia":"zagreb","Portugal":"lisbon,porto","Iceland":"reykjavik","Turkey":"istanbul","Russia":"moscow,st petersburg,vladivostok","Belarus":"minsk","Latvia":"riga","Lithuania":"vilnius","Estonia":"tallinn","Malta":"valletta","Cyprus":"nicosia","Georgia":"tbilisi","Armenia":"yerevan","Azerbaijan":"baku","Israel":"tel aviv,jerusalem","Lebanon":"beirut","Jordan":"amman","Iraq":"baghdad","Kuwait":"kuwait city","Qatar":"doha","UAE":"abu dhabi,dubai","Oman":"muscat","Saudi Arabia":"riyadh","Iran":"tehran","Afghanistan":"kabul","Uzbekistan":"tashkent","Kazakhstan":"almaty","Pakistan":"karachi,lahore,islamabad","India":"mumbai,delhi,new delhi,kolkata,chennai,bangalore,hyderabad","Sri Lanka":"colombo","Nepal":"kathmandu","Bangladesh":"dhaka","Myanmar":"yangon","Thailand":"bangkok","Vietnam":"hanoi,ho chi minh city","Cambodia":"phnom penh","Malaysia":"kuala lumpur","Singapore":"singapore","Indonesia":"jakarta,denpasar","Philippines":"manila","Hong Kong":"hong kong","Macau":"macau","China":"shanghai,beijing,shenzhen,guangzhou,chengdu","Taiwan":"taipei","South Korea":"seoul,busan","Japan":"tokyo,osaka,kyoto,sapporo","Mongolia":"ulaanbaatar","Egypt":"cairo","Morocco":"casablanca","Algeria":"algiers","Tunisia":"tunis","Libya":"tripoli","Nigeria":"lagos","Ghana":"accra","Ivory Coast":"abidjan","Senegal":"dakar","Uganda":"kampala","Kenya":"nairobi","Ethiopia":"addis ababa","Tanzania":"dar es salaam","DR Congo":"kinshasa","Angola":"luanda","Zambia":"lusaka","Zimbabwe":"harare","Mozambique":"maputo","South Africa":"johannesburg,cape town,durban","Sudan":"khartoum","Rwanda":"kigali","Somalia":"mogadishu","Madagascar":"antananarivo","Mauritius":"port louis","Australia":"perth,adelaide,brisbane,sydney,melbourne,hobart,darwin,canberra,gold coast,cairns","New Zealand":"auckland,wellington,christchurch","Fiji":"fiji,suva","Papua New Guinea":"port moresby","Guam":"guam","Samoa":"apia","Tonga":"nuku alofa","French Polynesia":"papeete","New Caledonia":"noumea"};
+var CMAP={};Object.keys(CT).forEach(function(k){CT[k].split(",").forEach(function(c){CMAP[c]=k})});
+var WK="wtb.window.v1",WS=7,WE=20;
+try{var w=JSON.parse(localStorage.getItem(WK));if(w&&w.s>=0&&w.s<=23&&w.e>=1&&w.e<=24){WS=w.s;WE=w.e}}catch(e){}
+function isOk(h){return WS<WE?(h>=WS&&h<WE):WS>WE?(h>=WS||h<WE):true}
+function hlabel(h){return h===0||h===24?"midnight":h===12?"noon":h<12?h+" a.m.":(h-12)+" p.m."}
+var CAPX={dc:"DC",utc:"UTC"};
+function cap(t){return String(t).split(" ").map(function(w){return CAPX[w]||w.charAt(0).toUpperCase()+w.slice(1)}).join(" ")}
+function advice(list,ms){var order=[],g={};
+ list.forEach(function(c){var h=+hm(c.z,ms).slice(0,2),k=CMAP[c.l]||c.l;if(!g[k]){g[k]={good:[],avoid:[]};order.push(k)}g[k][isOk(h)?"good":"avoid"].push(c.l)});
+ function names(a,b){return order.filter(function(k){return g[k][a].length}).map(function(k){return g[k][b].length?cap(k)+" ("+g[k][a].map(cap).join(", ")+")":cap(k)})}
+ var ok=names("good","avoid"),no=names("avoid","good");
+ document.getElementById("gd").textContent=ok.length?ok.join(", "):"none right now";
+ document.getElementById("av").textContent=no.length?no.join(", "):"none right now"}
+function render(){
+ var ms=Date.now(),list=cities.map(function(c,i){return{l:c[0],z:c[1],i:i,off:offset(c[1],ms)}});
+ list.sort(function(a,b){return a.off-b.off||a.l.localeCompare(b.l)});
+ board.className="board"+(editing?" edit":"");
+ board.innerHTML="";
+ list.forEach(function(c){
+  var t=hm(c.z,ms),h=+t.slice(0,2),el=document.createElement(editing?"button":"div");
+  el.className="c"+(isOk(h)?"":" night");
+  el.innerHTML='<span class="n"></span><span class="t">'+t+'</span>';
+  el.firstChild.textContent=cap(c.l);
+  if(editing){el.setAttribute("aria-label","remove "+c.l);el.onclick=function(){cities.splice(c.i,1);save();if(!cities.length)editing=false;render()}}
+  board.appendChild(el)});
+ layout(list.length);advice(list,ms);
+ document.getElementById("ed").textContent=editing?"done":"edit"}
+function say(t){msg.textContent=t}
+function validZone(z){try{new Intl.DateTimeFormat("en",{timeZone:z});return true}catch(e){return false}}
+document.getElementById("add").onclick=function(){
+ var v=q.value.trim().toLowerCase();if(!v){say("type a city name");return}
+ var hit=ALL.filter(function(c){return c[0]===v})[0]||ALL.filter(function(c){return c[0].indexOf(v)===0})[0]||ALL.filter(function(c){return c[0].indexOf(v)>0})[0];
+ var item=hit?[hit[0],hit[1]]:null;
+ if(!item){var z=q.value.trim().replace(/ /g,"_");if(z.indexOf("/")>0&&validZone(z))item=[z.split("/").pop().replace(/_/g," ").toLowerCase(),z]}
+ if(!item){say("not found: try a nearby big city, or type a zone like Asia/Kolkata");return}
+ if(cities.some(function(c){return c[0]===item[0]})){say("already on the board");return}
+ cities.push(item);save();q.value="";say("");render()};
+q.onkeydown=function(e){if(e.key==="Enter")document.getElementById("add").click()};
+document.getElementById("ed").onclick=function(){editing=!editing&&cities.length>0;render()};
+document.getElementById("rs").onclick=function(){cities=DEFAULTS.slice();editing=false;save();say("");render()};
+var dl=document.getElementById("dl");var seen={};ALL.forEach(function(c){if(seen[c[0]])return;seen[c[0]]=1;var o=document.createElement("option");o.value=cap(c[0]);dl.appendChild(o)});
+
+var SZK="wtb.size.v2",sizes=[[10,3],[12,3],[16,2],[21,1]],sz=1;
+try{var z=+localStorage.getItem(SZK);if(z>=0&&z<4&&localStorage.getItem(SZK)!==null)sz=z}catch(e){}
+function applySize(){document.body.style.fontSize=sizes[sz][0]+"px";board.style.gridTemplateColumns="repeat("+sizes[sz][1]+",minmax(0,1fr))"}
+document.getElementById("sz").onclick=function(){sz=(sz+1)%4;try{localStorage.setItem(SZK,sz)}catch(e){}applySize();render()};
+function layout(n){var c=sizes[sz][1];if(c>1){board.style.gridAutoFlow="column";board.style.gridTemplateRows="repeat("+Math.ceil(n/c)+",auto)"}else{board.style.gridAutoFlow="";board.style.gridTemplateRows=""}}
+var wsEl=document.getElementById("ws"),weEl=document.getElementById("we");
+for(var i=0;i<=23;i++){var o1=document.createElement("option");o1.value=i;o1.textContent=hlabel(i);wsEl.appendChild(o1)}
+for(var j=1;j<=24;j++){var o2=document.createElement("option");o2.value=j;o2.textContent=hlabel(j);weEl.appendChild(o2)}
+wsEl.value=WS;weEl.value=WE;
+function winChange(){WS=+wsEl.value;WE=+weEl.value;try{localStorage.setItem(WK,JSON.stringify({s:WS,e:WE}))}catch(e){}render()}
+wsEl.onchange=winChange;weEl.onchange=winChange;
+applySize();
+render();setInterval(render,15000);
+document.addEventListener("visibilitychange",render);
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "World Time Board",
+  "short_name": "World Clock",
+  "start_url": "worldclock.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1c1619",
+  "theme_color": "#a8324f",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
