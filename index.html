@@ -134,6 +134,7 @@ wsEl.onchange=winChange;weEl.onchange=winChange;
 applySize();
 render();setInterval(render,15000);
 document.addEventListener("visibilitychange",render);
+if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 </script>
 </body>
 </html>
