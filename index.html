@@ -36,6 +36,7 @@ button.b{padding:9px 12px;border-radius:10px;border:0;background:var(--btn);colo
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}#sheet[hidden]{display:none}
 .shb{background:#2b1c27;color:#fff;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:18px}
 .shb h2{font-size:1.1em;margin:0 0 12px}.shr{display:flex;gap:10px;margin-bottom:10px}.shr .shl{flex:1;margin-bottom:0;min-width:0}.shl{display:block;background:rgba(255,255,255,.16);color:#fff;text-decoration:none;border-radius:12px;padding:14px 16px;margin-bottom:10px}.shb .b{width:100%;font-size:inherit;padding:12px}.shs{display:block;margin:6px 0 6px;color:rgba(255,255,255,.8)}.shs.sm{font-size:.8em;margin:6px 0 12px}#acct{width:100%;font:inherit;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:10px}
+#ft{margin:22px 2px 6px;font-size:13px;text-align:center}#ft a{color:var(--soft)}
 #help{margin:14px 2px 0;font-size:13px;line-height:1.8}#help a{color:var(--soft)}
 #msg{min-height:1.2em;margin:6px 2px 0;color:var(--soft);font-size:13px}
 @media (max-width:360px){body{font-size:11px}.board{column-gap:6px}}
@@ -65,8 +66,9 @@ button.b{padding:9px 12px;border-radius:10px;border:0;background:var(--btn);colo
  <label>Latest time to call? <select id="we" aria-label="Latest time to call"></select></label>
 </div>
 <datalist id="dl"></datalist>
+<p id="ft"><a href="https://hanaseva.wordpress.com/" target="_blank" rel="noopener noreferrer">Hanaseva Project</a> · <a href="https://hanaseva.wordpress.com/privacy/" target="_blank" rel="noopener noreferrer">Privacy</a></p>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shb"><h2 id="sh-t"></h2><p class="shs sm" id="sh-h">Finds contacts with this place in their name, notes or labels.</p><div id="sh-links"></div><label for="acct" class="shs">Google account (optional)</label><input type="email" id="acct" autocomplete="email" placeholder="you@gmail.com"><p class="shs sm">For people with more than one Google account. Saved only on this phone. On a computer, the search opens in your usual browser, so sign in to that account there.</p><button type="button" id="sh-x" class="b">Close</button></div></div>
-<p id="help"><a href="instructions.html#mainscreen">Add a link to your main screen</a><br><a href="instructions.html#using">How to use this page</a></p>
+<p id="help"><a href="instructions.html#using">How to use this page</a></p>
 </main>
 <script>
 // label -> IANA zone. Every city is shown on its own, no limit on how many.
